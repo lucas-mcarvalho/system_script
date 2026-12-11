@@ -116,7 +116,7 @@ hl.on("monitor.removed", relayout)
 ---------------------
 local terminal = "kitty"
 local fileManager = "dolphin"
-local menu = "rofi -show drun"
+local menu = "noctalia msg panel-toggle launcher"
 local browser = "brave"
 local editor = "code"
 local logout = "wlogout"

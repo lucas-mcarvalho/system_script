@@ -8,9 +8,8 @@ ESP=/boot/efi
 CFG=$ESP/grub/grub.cfg
 MODDIR=/usr/lib/grub/x86_64-efi
 UKI=$ESP/EFI/Linux/arch-linux.efi
-OUT=${OUT:-$(getent passwd "${SUDO_USER:-root}" | cut -d: -f6)/secureboot}
+OUT=/home/lucas/secureboot
 
-mkdir -p "$OUT"
 echo "==> Backup da ESP em $OUT/esp-backup.tar"
 tar -C "$ESP" -cf "$OUT/esp-backup.tar" .
 

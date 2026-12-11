@@ -13,9 +13,10 @@
 # O que faz:
 #   yay + AUR, todos os pacotes, zsh/oh-my-zsh, Quickshell/Noctalia, fontes,
 #   icones, temas GTK/Qt, tema SDDM, polkit, NVIDIA RTX 3050, Timeshift +
-#   grub-btrfs, TLP, Docker, Dolphin (sem o KDE Plasma) e as configs de Hyprland, kitty,
-#   wlogout, rofi, uwsm, LazyVim (nvim), qt5ct/qt6ct, kdeglobals e GTK (pasta configs/),
-#   a config do Noctalia (pasta noctalia/) e o comando "perfil" (scripts/perfil.sh).
+#   grub-btrfs, TLP, Docker, Dolphin (sem o KDE Plasma) e as configs de Hyprland, niri,
+#   kitty, wlogout, rofi, uwsm, LazyVim (nvim), qt5ct/qt6ct, kdeglobals, GTK, apps padrao
+#   (mimeapps.list) e flags do Brave (pasta configs/), a config do Noctalia (pasta
+#   noctalia/) e o comando "perfil" (scripts/perfil.sh).
 #   O resto dos dotfiles (~/.zshrc, wallpapers...) vem do HD externo.
 # =============================================================================
 set -euo pipefail
@@ -151,15 +152,15 @@ ZC=~/.oh-my-zsh/custom/plugins
 [[ -d $ZC/zsh-autosuggestions ]]     || git clone --depth 1 https://github.com/zsh-users/zsh-autosuggestions "$ZC/zsh-autosuggestions"
 [[ -d $ZC/zsh-syntax-highlighting ]] || git clone --depth 1 https://github.com/zsh-users/zsh-syntax-highlighting "$ZC/zsh-syntax-highlighting"
 
-# --- Configs: Hyprland, kitty, wlogout, rofi, uwsm, nvim, Qt e GTK -------------------
-msg "Restaurando configs (Hyprland, kitty, wlogout, rofi, uwsm, nvim, qt5ct/qt6ct, GTK)"
+# --- Configs: Hyprland, niri, kitty, wlogout, rofi, uwsm, nvim, Qt e GTK -------------
+msg "Restaurando configs (Hyprland, niri, kitty, wlogout, rofi, uwsm, nvim, qt5ct/qt6ct, GTK, mimeapps)"
 # Arquivos que ja existirem ficam salvos como *.antes
 mkdir -p ~/.config
 rsync -a --backup --suffix=.antes "$DIR/configs/" ~/.config/
-chmod +x ~/.config/hypr/*.sh 2>/dev/null || true
+chmod +x ~/.config/hypr/*.sh ~/.config/niri/*.sh 2>/dev/null || true
 # As configs usam caminhos absolutos da home antiga
 if [[ $HOME != /home/lucas ]]; then
-  grep -rl '/home/lucas' ~/.config/{hypr,kitty,wlogout,rofi,uwsm,qt6ct} 2>/dev/null \
+  grep -rl '/home/lucas' ~/.config/{hypr,niri,kitty,wlogout,rofi,uwsm,qt6ct} 2>/dev/null \
     | xargs -r sed -i "s|/home/lucas|$HOME|g" || true
 fi
 
@@ -272,9 +273,17 @@ echo "grub.cfg em $GRUB_DIR"
 sudo cp -n /etc/default/grub /etc/default/grub.antes
 CMDLINE='loglevel=3 quiet nvidia-drm.modeset=1 nvidia-drm.fbdev=1 video=eDP-1:1920x1080@60e video=HDMI-A-1:1920x1080@60e'
 sudo sed -i "s|^GRUB_CMDLINE_LINUX_DEFAULT=.*|GRUB_CMDLINE_LINUX_DEFAULT=\"$CMDLINE\"|" /etc/default/grub
+# zswap desligado: o swap e o zram (configurado acima), zswap em cima dele so gasta CPU
+sudo sed -i 's|^GRUB_CMDLINE_LINUX=.*|GRUB_CMDLINE_LINUX="zswap.enabled=0"|' /etc/default/grub
 sudo sed -i 's/^#\?GRUB_DISABLE_OS_PROBER=.*/GRUB_DISABLE_OS_PROBER=false/' /etc/default/grub
 sudo sed -i 's/^#\?GRUB_TIMEOUT_STYLE=.*/GRUB_TIMEOUT_STYLE=menu/' /etc/default/grub
-sudo sed -i 's/^GRUB_TIMEOUT=.*/GRUB_TIMEOUT=5/' /etc/default/grub
+sudo sed -i 's/^GRUB_TIMEOUT=.*/GRUB_TIMEOUT=60/' /etc/default/grub
+# Entrada padrao: o Windows (nome gerado pelo os-prober; se nao existir, o GRUB usa a primeira)
+WIN_ESP=$(findmnt -no SOURCE /boot/efi 2>/dev/null || findmnt -no SOURCE /efi 2>/dev/null \
+  || findmnt -no SOURCE /boot 2>/dev/null || true)
+if [[ -n $WIN_ESP ]]; then
+  sudo sed -i "s|^GRUB_DEFAULT=.*|GRUB_DEFAULT=\"Windows Boot Manager (on $WIN_ESP)\"|" /etc/default/grub
+fi
 
 # --- Timeshift + snapshots no GRUB ---------------------------------------------
 if [[ $(findmnt -no FSTYPE /) == btrfs && $(findmnt -no FSROOT /) == /@ ]]; then
@@ -299,8 +308,8 @@ if [[ $(findmnt -no FSTYPE /) == btrfs && $(findmnt -no FSROOT /) == /@ ]]; then
   "schedule_monthly" : "true",
   "schedule_weekly" : "true",
   "schedule_daily" : "true",
-  "schedule_hourly" : "true",
-  "schedule_boot" : "true",
+  "schedule_hourly" : "false",
+  "schedule_boot" : "false",
   "count_monthly" : "30",
   "count_weekly" : "5",
   "count_daily" : "5",
@@ -313,19 +322,16 @@ if [[ $(findmnt -no FSTYPE /) == btrfs && $(findmnt -no FSROOT /) == /@ ]]; then
   "exclude-apps" : []
 }
 EOF
-  # Agendamento via cron (mesmos arquivos que o Timeshift gera pela GUI)
+  # Agendamento via cron (mesmo arquivo que o Timeshift gera pela GUI). O cron so
+  # verifica de hora em hora se esta na vez de um snapshot diario/semanal/mensal;
+  # snapshots por hora e de boot ficam desligados (enchiam o disco).
   sudo tee /etc/cron.d/timeshift-hourly >/dev/null <<'EOF'
 SHELL=/bin/bash
 PATH=/usr/local/sbin:/usr/local/bin:/sbin:/bin:/usr/sbin:/usr/bin
 MAILTO=""
 0 * * * * root timeshift --check --scripted
 EOF
-  sudo tee /etc/cron.d/timeshift-boot >/dev/null <<'EOF'
-SHELL=/bin/bash
-PATH=/usr/local/sbin:/usr/local/bin:/sbin:/bin:/usr/sbin:/usr/bin
-MAILTO=""
-@reboot root sleep 10m && timeshift --create --scripted --tags B
-EOF
+  sudo rm -f /etc/cron.d/timeshift-boot
 
   # grub-btrfsd observa os snapshots do Timeshift e atualiza o menu sozinho
   sudo sed -i "s|^#\?GRUB_BTRFS_GRUB_DIRNAME=.*|GRUB_BTRFS_GRUB_DIRNAME=\"$GRUB_DIR\"|" /etc/default/grub-btrfs/config
@@ -383,6 +389,11 @@ sudo mkdir -p /etc/sddm.conf.d /etc/sddm/scripts
 [[ -d $DIR/etc/sddm.conf.d ]] && sudo cp -a "$DIR/etc/sddm.conf.d/." /etc/sddm.conf.d/
 if [[ -f $DIR/etc/sddm/scripts/Xsetup ]]; then
   sudo install -m 755 "$DIR/etc/sddm/scripts/Xsetup" /etc/sddm/scripts/Xsetup
+fi
+# Chamado pelo Xsetup: segura a tampa no login com monitor externo (senao o
+# logind suspende o notebook, porque nao detecta "docked" no X da NVIDIA)
+if [[ -f $DIR/etc/sddm/scripts/lid-inhibit-greeter ]]; then
+  sudo install -m 755 "$DIR/etc/sddm/scripts/lid-inhibit-greeter" /etc/sddm/scripts/lid-inhibit-greeter
 fi
 
 # --- TLP -----------------------------------------------------------------------

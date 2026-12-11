@@ -1,10 +1,10 @@
 # GRUB boot loader configuration
 
-GRUB_DEFAULT=0
-GRUB_TIMEOUT=5
+GRUB_DEFAULT="Windows Boot Manager (on /dev/nvme0n1p4)"
+GRUB_TIMEOUT=60
 GRUB_DISTRIBUTOR="Arch"
-GRUB_CMDLINE_LINUX_DEFAULT="loglevel=3 quiet  nvidia-drm.modeset=1 nvidia-drm.fbdev=1 video=eDP-1:1920x1080@60e video=HDMI-A-1:1920x1080@60e "
-GRUB_CMDLINE_LINUX=""
+GRUB_CMDLINE_LINUX_DEFAULT="loglevel=3 quiet nvidia-drm.modeset=1 nvidia-drm.fbdev=1 video=eDP-1:1920x1080@60e video=HDMI-A-1:1920x1080@60e"
+GRUB_CMDLINE_LINUX="zswap.enabled=0"
 
 # Preload both GPT and MBR modules so that they are not missed
 GRUB_PRELOAD_MODULES="part_gpt part_msdos"

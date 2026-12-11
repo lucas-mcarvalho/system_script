@@ -1,5 +1,14 @@
 brave-bin
 claude-code
+epic-games-launcher-bin
+goanime
+google-chrome-beta
 heroic-games-launcher-bin
+hydra-launcher-bin
+luciole-git
+nuvio-desktop-bin
+sunshine
 visual-studio-code-bin
 wlogout-git
+zapfast-bin
+zen-browser-bin

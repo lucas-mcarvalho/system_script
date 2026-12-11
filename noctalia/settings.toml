@@ -1,4 +1,4 @@
-config_version = 16
+config_version = 20
 
 [bar.default]
 border = "on_surface_variant"
@@ -128,6 +128,9 @@ enabled = [
 font_family = "JetBrainsMono NF"
 lang = "pt-BR"
 
+    [shell.launcher]
+    app_grid = true
+
 [theme]
 builtin = "Noctalia"
 community_palette = "Mine"
@@ -142,13 +145,13 @@ wallpaper_scheme = "m3-content"
 directory = "/home/lucas/Downloads/Wallpapers_Noctalia"
 
     [wallpaper.default]
-    path = "/home/lucas/Downloads/Wallpapers_Noctalia/wallhaven-21zgrx_1920x1080.png"
+    path = "/home/lucas/Downloads/Wallpapers_Noctalia/2b.jpg"
 
     [wallpaper.last]
-    path = "/home/lucas/Downloads/Wallpapers_Noctalia/wallhaven-21zgrx_1920x1080.png"
+    path = "/home/lucas/Downloads/Wallpapers_Noctalia/2b.jpg"
 
     [wallpaper.monitors.HDMI-A-1]
-    path = "/home/lucas/Downloads/Wallpapers_Noctalia/wallhaven-21zgrx_1920x1080.png"
+    path = "/home/lucas/Downloads/Wallpapers_Noctalia/2b.jpg"
 
     [wallpaper.monitors.eDP-1]
     path = "/home/lucas/Downloads/Wallpapers_Noctalia/wallhaven-gw5xyq_1920x1080.png"

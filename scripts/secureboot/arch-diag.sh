@@ -1,7 +1,5 @@
 #!/bin/bash
-# Diagnóstico do Secure Boot (Arch). Rode com sudo; salva em ~/secureboot/diag.txt.
-OUT=${OUT:-$(getent passwd "${SUDO_USER:-$USER}" | cut -d: -f6)/secureboot/diag.txt}
-mkdir -p "$(dirname "$OUT")"
+OUT=/home/lucas/secureboot/diag.txt
 {
 echo "== sbctl status"; sbctl status
 echo "== sbctl verify"; sbctl verify

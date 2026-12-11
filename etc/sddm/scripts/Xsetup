@@ -11,6 +11,10 @@ date
 echo "DISPLAY=$DISPLAY"
 echo "XAUTHORITY=$XAUTHORITY"
 
+# Segura a tampa enquanto o greeter estiver aberto com monitor externo
+# (o logind não detecta "docked" no X da NVIDIA e suspenderia o notebook).
+setsid -f /etc/sddm/scripts/lid-inhibit-greeter </dev/null >/dev/null 2>&1
+
 /usr/bin/xrandr --query
 
 INTERNAL=$(/usr/bin/xrandr --query | awk '/ connected/ && $1 ~ /^eDP/ {print $1; exit}')
@@ -29,6 +33,12 @@ if [ -n "$INTERNAL" ] && [ -n "$EXTERNAL" ]; then
         --mode 1920x1080 \
         --rate 60 \
         --same-as "$INTERNAL"
+fi
+
+# Com monitor externo, mantém a tela do SDDM acesa por 1h (padrão do X é 10min)
+if [ -n "$EXTERNAL" ]; then
+    /usr/bin/xset s 3600 3600
+    /usr/bin/xset dpms 3600 3600 3600
 fi
 
 echo "=== Depois ==="

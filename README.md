@@ -59,7 +59,7 @@ forma interativa. Nesse caso, responda e o script continua.
 |---|---|
 | **pacman** | `Color`, `ILoveCandy`, `ParallelDownloads = 20`, habilita o `multilib` |
 | **Pacotes** | Tudo de `packages/pacman.txt` + os essenciais listados no script. Pacotes que sumiram dos repositórios são ignorados, com aviso. Nada do KDE Plasma é instalado (o script avisa se algum pacote do Plasma vier como dependência) |
-| **yay + AUR** | Compila o `yay-bin` e instala `packages/aur.txt` (Brave, VS Code, Heroic, wlogout, Claude Code). O Spotify vem do repositório oficial (`spotify-launcher`) |
+| **yay + AUR** | Compila o `yay-bin` e instala `packages/aur.txt` (Brave, Zen, Chrome Beta, VS Code, Heroic, Epic Games, Hydra, Sunshine, Nuvio, ZapFast, goanime, luciole, wlogout, Claude Code). O Spotify vem do repositório oficial (`spotify-launcher`) |
 | **zsh** | Define o zsh como shell padrão e instala o oh-my-zsh + `zsh-autosuggestions` e `zsh-syntax-highlighting` |
 | **Desktop** | Hyprland, uwsm, Quickshell, Noctalia, portais xdg, polkit-gnome, gnome-keyring |
 | **Temas** | GTK Graphite-Dark (com os links em `~/.config/gtk-4.0` para apps libadwaita), ícones `breeze-dark`, cursor Adwaita, Qt6 com o estilo Breeze + cores BreezeDark (`qt6ct`), `qt5ct` e `kdeglobals`. Aplica o tema, os ícones, o cursor e as fontes via `gsettings`. Os ícones Tela-dracula continuam sendo instalados do GitHub, mas não são mais o tema ativo |
@@ -72,11 +72,11 @@ forma interativa. Nesse caso, responda e o script continua.
 | **NVIDIA** | `nvidia-open`, módulos no initramfs, `modeset=1 fbdev=1`, RTD3 (desliga a RTX quando ociosa), `nvidia-powerd` |
 | **Acer** | `acer_wmi predator_v4=1` (perfis de energia do firmware) |
 | **zram** | Swap em RAM comprimida com zstd |
-| **GRUB** | Detecta sozinho onde está o `grub.cfg`, ajusta os parâmetros do kernel e ativa o os-prober (Windows no menu) |
-| **Timeshift** | Modo btrfs: 6 snapshots por hora, 5 diários, 5 semanais, 30 mensais e 5 de boot. Cria um snapshot inicial |
+| **GRUB** | Detecta sozinho onde está o `grub.cfg`, ajusta os parâmetros do kernel (`zswap.enabled=0`, já que o swap é o zram), ativa o os-prober (Windows no menu), deixa o Windows como padrão e o menu por 60 s |
+| **Timeshift** | Modo btrfs: 5 snapshots diários, 5 semanais e 30 mensais (os por hora e de boot ficam desligados). Cria um snapshot inicial |
 | **grub-btrfs** | Snapshots do Timeshift aparecem no menu do GRUB automaticamente (`grub-btrfsd --timeshift-auto`) |
-| **Configs** | Restaura `~/.config/hypr`, `kitty`, `wlogout` (com os ícones), `rofi`, `uwsm`, `nvim`, `qt5ct`, `qt6ct`, `gtk-3.0`, `gtk-4.0` e `kdeglobals` da pasta `configs/`. O que já existir vira `*.antes` |
-| **SDDM** | Tema [SilentSDDM](https://github.com/uiriansan/SilentSDDM) com as suas configs e o fundo `pillars-of-creation` (`etc/sddm-silent`), teclado virtual e o espelhamento eDP/HDMI no login (`Xsetup`) |
+| **Configs** | Restaura `~/.config/hypr`, `niri`, `kitty`, `wlogout` (com os ícones), `rofi`, `uwsm`, `nvim`, `qt5ct`, `qt6ct`, `gtk-3.0`, `gtk-4.0`, `kdeglobals`, `mimeapps.list` (apps padrão), `brave-flags.conf` (vídeo por hardware), `environment.d` (MangoHud) e `autostart` da pasta `configs/`. O que já existir vira `*.antes` |
+| **SDDM** | Tema [SilentSDDM](https://github.com/uiriansan/SilentSDDM) com as suas configs e o fundo `pillars-of-creation` (`etc/sddm-silent`), teclado virtual, o espelhamento eDP/HDMI no login (`Xsetup`) e o `lid-inhibit-greeter`, que impede o notebook de suspender pela tampa na tela de login com monitor externo |
 | **TLP** | Substitui o power-profiles-daemon (veja abaixo) |
 | **Serviços** | NetworkManager, Bluetooth, CUPS, Docker, cronie, timesyncd, ufw, TLP, SDDM |
 | **Firewall** | ufw: bloqueia conexões de entrada e libera as de saída |
@@ -326,7 +326,9 @@ system_script/
 ├── pos-instalacao.sh     # o script
 ├── README.md
 ├── configs/              # copiado para ~/.config/
-│   ├── hypr/             # hyprland.lua, hypridle, hyprlock, monitor-profile.sh, lid-monitor-mode.sh
+│   ├── hypr/             # hyprland.lua, hypridle, hyprlock, monitor-profile.sh, lid-monitor-mode.sh,
+│   │                     # home-monitor.id (EDID do monitor de casa, usado pelo monitor-profile.sh)
+│   ├── niri/             # config.kdl + scripts de monitor/tampa do niri
 │   ├── kitty/            # kitty.conf + temas
 │   ├── wlogout/          # layout, css e ícones
 │   ├── rofi/             # config.rasi, tema e paletas de cores
@@ -334,7 +336,11 @@ system_script/
 │   ├── nvim/             # LazyVim (Gruvbox transparente) + lazy-lock.json
 │   ├── qt5ct/ qt6ct/     # tema Qt (qt6ct: estilo Breeze + cores BreezeDark)
 │   ├── gtk-3.0/ gtk-4.0/ # settings.ini (Graphite-Dark, breeze-dark, Adwaita)
-│   └── kdeglobals        # cores dos apps KDE (Dolphin, Ark)
+│   ├── kdeglobals        # cores dos apps KDE (Dolphin, Ark)
+│   ├── mimeapps.list     # apps padrão (Brave, Evince, Dolphin)
+│   ├── brave-flags.conf  # decodificação de vídeo por hardware no Brave
+│   ├── environment.d/    # MANGOHUD=1
+│   └── autostart/        # desativa o nm-applet no autostart (Hidden=true)
 ├── noctalia/             # copiado para ~/.local/state/noctalia/
 │   ├── settings.toml     # barra, plugins, tema e wallpapers
 │   └── community-palettes/Mine.json   # paleta de cores em uso
@@ -349,6 +355,7 @@ system_script/
     ├── sddm-silent/      # configs + imagem de fundo do tema silent (usado pelo script)
     ├── sddm.conf.d/      # greeter em X11 (usado pelo script)
     ├── sddm/scripts/Xsetup  # espelha eDP/HDMI no login (usado pelo script)
+    ├── sddm/scripts/lid-inhibit-greeter  # tampa fechada no login com monitor externo (usado pelo script)
     ├── grub.default      # /etc/default/grub antigo (só referência)
     ├── sddm.conf         # só referência
     └── timeshift.json    # só referência
@@ -360,7 +367,7 @@ Para adicionar ou remover programas, edite `packages/pacman.txt` ou `packages/au
 
 Antes de alterar os arquivos abaixo, o script guarda o original com o sufixo `.antes`:
 `/etc/pacman.conf`, `/etc/mkinitcpio.conf`, `/etc/default/grub`, `/etc/fstab` e os arquivos de
-`~/.config/{hypr,kitty,wlogout,rofi,uwsm,nvim,qt5ct,qt6ct,gtk-3.0,gtk-4.0}`, o `kdeglobals` e o
+`~/.config/{hypr,niri,kitty,wlogout,rofi,uwsm,nvim,qt5ct,qt6ct,gtk-3.0,gtk-4.0}`, o `kdeglobals` e o
 `~/.local/state/noctalia/settings.toml` que já existiam.
 
 ## Problemas comuns

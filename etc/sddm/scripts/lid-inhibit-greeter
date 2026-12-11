@@ -1,0 +1,41 @@
+#!/bin/sh
+# Impede o logind de suspender pela tampa enquanto a tela de login do SDDM
+# estiver aberta e houver monitor externo conectado.
+#
+# Motivo: no greeter X11 o HDMI ligado na NVIDIA fica "enabled=disabled" no
+# DRM, então o logind não detecta "docked" e aplica HandleLidSwitch=suspend.
+# O inhibitor é solto assim que o greeter fecha (login feito) ou o monitor
+# externo é desconectado.
+
+GREETER='^/usr/bin/sddm-greeter'
+
+has_external() {
+    for s in /sys/class/drm/card*-*/status; do
+        case "$s" in *-eDP-*|*-LVDS-*|*-DSI-*) continue ;; esac
+        [ "$(cat "$s" 2>/dev/null)" = connected ] && return 0
+    done
+    return 1
+}
+
+if [ "$1" = --watch ]; then
+    # Xsetup roda antes do greeter subir: espera até 60s por ele.
+    i=0
+    while ! pgrep -f "$GREETER" >/dev/null; do
+        i=$((i + 1))
+        [ "$i" -ge 60 ] && exit 0
+        sleep 1
+    done
+    while pgrep -f "$GREETER" >/dev/null && has_external; do
+        sleep 2
+    done
+    exit 0
+fi
+
+has_external || exit 0
+
+exec systemd-inhibit \
+    --what=handle-lid-switch \
+    --who="SDDM" \
+    --why="Monitor externo conectado na tela de login" \
+    --mode=block \
+    "$0" --watch

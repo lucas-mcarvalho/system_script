@@ -1,0 +1,234 @@
+// Config do niri espelhando ~/.config/hypr/hyprland.lua
+
+// ---------- INPUT ----------
+input {
+    keyboard {
+        xkb {
+            layout "us,br"
+        }
+    }
+    touchpad {
+        natural-scroll
+    }
+    mouse {
+        accel-profile "flat"
+    }
+    focus-follows-mouse
+}
+
+// ---------- MONITORES ----------
+// Liga/desliga o painel interno conforme o externo (monitors.sh --watch, no autostart).
+output "eDP-1" {
+    mode "1920x1080@165"
+    position x=0 y=0
+    scale 1
+}
+
+output "HDMI-A-1" {
+    mode "1920x1080@179.961"
+    position x=0 y=0
+    scale 1
+}
+
+// ---------- VISUAL ----------
+layout {
+    gaps 10
+
+    center-focused-column "never"
+    default-column-width { proportion 0.5; }
+
+    preset-column-widths {
+        proportion 0.33333
+        proportion 0.5
+        proportion 0.66667
+    }
+
+    focus-ring {
+        off
+    }
+
+    border {
+        width 2
+        active-gradient from="#3a3a3a" to="#222222" angle=45
+        inactive-color "#59595980"
+    }
+
+    shadow {
+        on
+        softness 4
+        spread 2
+        color "#1a1a1aee"
+    }
+}
+
+window-rule {
+    geometry-corner-radius 10
+    clip-to-geometry true
+}
+
+prefer-no-csd
+hotkey-overlay {
+    skip-at-startup
+}
+
+cursor {
+    xcursor-theme "Adwaita"
+    xcursor-size 24
+}
+
+screenshot-path "~/Pictures/Screenshots/Screenshot from %Y-%m-%d %H-%M-%S.png"
+
+// ---------- AMBIENTE ----------
+environment {
+    XCURSOR_THEME "Adwaita"
+    XCURSOR_SIZE "24"
+    QT_AUTO_SCREEN_SCALE_FACTOR "1"
+    QT_QPA_PLATFORM "wayland;xcb"
+    QT_WAYLAND_DISABLE_WINDOWDECORATION "1"
+    QT_QPA_PLATFORMTHEME "qt6ct"
+    GTK_THEME "Adwaita:dark"
+    GTK_APPLICATION_PREFER_DARK_THEME "1"
+    XDG_MENU_PREFIX "arch-"
+    MOZ_ENABLE_WAYLAND "1"
+    ELECTRON_OZONE_PLATFORM_HINT "auto"
+}
+
+// ---------- AUTOSTART ----------
+spawn-at-startup "kbuildsycoca6" "--noincremental"
+spawn-at-startup "hypridle" "-c" "/home/lucas/.config/niri/hypridle.conf"
+spawn-at-startup "waypaper" "--restore"
+spawn-at-startup "/usr/lib/polkit-gnome/polkit-gnome-authentication-agent-1"
+spawn-at-startup "noctalia"
+spawn-at-startup "udiskie" "--automount" "--notify"
+spawn-at-startup "xhost" "si:localuser:root"
+spawn-at-startup "/home/lucas/.config/niri/monitors.sh" "--watch"
+
+// ---------- REGRAS DE JANELA ----------
+// Todas as janelas abrem maximizadas (coluna ocupando a tela), exceto o terminal.
+// Regras posteriores sobrescrevem as anteriores, entao a excecao vem depois.
+window-rule {
+    open-maximized true
+}
+
+window-rule {
+    match app-id=r#"^kitty$"#
+    open-maximized false
+}
+
+window-rule {
+    match app-id=r#"(?i)^alacritty$"# title=r#"(?i)^alacritty$"#
+    open-floating true
+}
+
+window-rule {
+    match app-id=r#".*[Pp]avucontrol.*"#
+    open-floating true
+}
+
+window-rule {
+    match app-id=r#"^steam$"#
+    open-floating true
+}
+
+// ---------- TAMPA DO NOTEBOOK ----------
+switch-events {
+    lid-close { spawn "/home/lucas/.config/niri/lid-monitor-mode.sh" "lid-close"; }
+    lid-open { spawn "/home/lucas/.config/niri/lid-monitor-mode.sh" "lid-open"; }
+}
+
+// ---------- ATALHOS ----------
+binds {
+    // Aplicativos
+    Mod+Q { spawn "kitty"; }
+    Mod+E { spawn "dolphin"; }
+    Mod+A { spawn "noctalia" "msg" "panel-toggle" "launcher"; }
+    Mod+V { spawn "code"; }
+    Mod+F { spawn "brave"; }
+    Mod+R { spawn "wlogout"; }
+
+    // Gerenciamento de janelas
+    Mod+C { close-window; }
+    Mod+M { quit; }
+    Mod+X { toggle-window-floating; }
+    Mod+W { maximize-column; }          // sem "pseudo" no niri
+    Mod+J { fullscreen-window; }
+    Mod+P { screenshot; }
+    Mod+L { spawn "hyprlock"; }
+
+    // Scripts de monitor
+    Mod+Shift+E { spawn "/home/lucas/.config/niri/lid-monitor-mode.sh" "external"; }
+    Mod+Shift+I { spawn "/home/lucas/.config/niri/lid-monitor-mode.sh" "laptop"; }
+    Mod+Shift+P { spawn "/home/lucas/.config/niri/lid-monitor-mode.sh" "presentation"; }
+    Mod+Shift+M { spawn "/home/lucas/.config/niri/lid-monitor-mode.sh" "presentation"; }
+    Mod+Ctrl+M { spawn "/home/lucas/.config/niri/lid-monitor-mode.sh" "external"; }
+
+    // Sistema
+    Mod+Escape { spawn-sh "pkill waybar || waybar"; }
+    Mod+Space { switch-layout "next"; }
+    Mod+Shift+O { toggle-overview; }
+    Mod+F8 { spawn-sh "pactl set-default-sink \"$(pactl list short sinks | grep hdmi | awk '{print $1}')\""; }
+
+    // Foco
+    Mod+Left { focus-column-left; }
+    Mod+Right { focus-column-right; }
+    Mod+Up { focus-window-up; }
+    Mod+Down { focus-window-down; }
+
+    // Workspaces (alternar e mover janela)
+    Mod+1 { focus-workspace 1; }
+    Mod+2 { focus-workspace 2; }
+    Mod+3 { focus-workspace 3; }
+    Mod+4 { focus-workspace 4; }
+    Mod+5 { focus-workspace 5; }
+    Mod+6 { focus-workspace 6; }
+    Mod+7 { focus-workspace 7; }
+    Mod+8 { focus-workspace 8; }
+    Mod+9 { focus-workspace 9; }
+    Mod+0 { focus-workspace 10; }
+    Mod+Shift+1 { move-window-to-workspace 1; }
+    Mod+Shift+2 { move-window-to-workspace 2; }
+    Mod+Shift+3 { move-window-to-workspace 3; }
+    Mod+Shift+4 { move-window-to-workspace 4; }
+    Mod+Shift+5 { move-window-to-workspace 5; }
+    Mod+Shift+6 { move-window-to-workspace 6; }
+    Mod+Shift+7 { move-window-to-workspace 7; }
+    Mod+Shift+8 { move-window-to-workspace 8; }
+    Mod+Shift+9 { move-window-to-workspace 9; }
+    Mod+Shift+0 { move-window-to-workspace 10; }
+
+    // Scroll de workspaces
+    Mod+WheelScrollDown cooldown-ms=150 { focus-workspace-down; }
+    Mod+WheelScrollUp cooldown-ms=150 { focus-workspace-up; }
+
+    // Multimidia
+    XF86AudioRaiseVolume allow-when-locked=true { spawn "wpctl" "set-volume" "@DEFAULT_AUDIO_SINK@" "5%+"; }
+    XF86AudioLowerVolume allow-when-locked=true { spawn "wpctl" "set-volume" "@DEFAULT_AUDIO_SINK@" "5%-"; }
+    XF86AudioMute allow-when-locked=true { spawn "wpctl" "set-mute" "@DEFAULT_AUDIO_SINK@" "toggle"; }
+    XF86AudioMicMute allow-when-locked=true { spawn "wpctl" "set-mute" "@DEFAULT_AUDIO_SOURCE@" "toggle"; }
+
+    // Brilho
+    XF86MonBrightnessUp allow-when-locked=true { spawn "brightnessctl" "-e4" "-n2" "set" "5%+"; }
+    XF86MonBrightnessDown allow-when-locked=true { spawn "brightnessctl" "-e4" "-n2" "set" "5%-"; }
+
+    // Media players
+    XF86AudioNext allow-when-locked=true { spawn "playerctl" "next"; }
+    XF86AudioPause allow-when-locked=true { spawn "playerctl" "play-pause"; }
+    XF86AudioPlay allow-when-locked=true { spawn "playerctl" "play-pause"; }
+    XF86AudioPrev allow-when-locked=true { spawn "playerctl" "previous"; }
+}
+
+// ---------- GPU ----------
+// O HDMI-A-1 esta ligado na NVIDIA (pci 01:00.0). Se o niri renderizar na Intel,
+// cada frame e copiado Intel -> NVIDIA, o que causa microtravadas. Renderizando
+// na NVIDIA, render e scanout ficam na mesma GPU (mesmo motivo do AQ_DRM_DEVICES
+// em ~/.config/uwsm/env-hyprland). Caminho PCI porque renderD128/129 pode mudar.
+debug {
+    render-drm-device "/dev/dri/by-path/pci-0000:01:00.0-render"
+}
+
+recent-windows {
+    binds {
+        Alt+Tab { next-window; }
+        Alt+Shift+Tab { previous-window; }
+    }
+}
