@@ -1,8 +1,14 @@
-# Pós-instalação do Arch Linux (Acer Nitro V)
+# Pós-instalação do Arch Linux e do CachyOS (Acer Nitro V)
 
 Script que deixa um Arch **recém-instalado** igual ao sistema atual: Hyprland + Noctalia/Quickshell,
 zsh, temas, SDDM, NVIDIA, snapshots, TLP e Dolphin, **sem o KDE Plasma**. Ele não instala o sistema do zero. Primeiro
-você instala o Arch, depois roda o script.
+você instala o Arch Linux ou o CachyOS, depois roda o script.
+
+No **CachyOS**, rode após iniciar o sistema instalado. O script instala os aplicativos e
+as configurações de usuário da mesma forma, com confirmação do pacman para a atualização.
+Ele preserva o kernel, os drivers do chwd, o initramfs, o gerenciador de boot, os snapshots,
+o zram, o perfil de energia e a tela de login configurados pelo CachyOS. As etapas de
+sistema descritas para o Arch abaixo se aplicam ao Arch Linux.
 
 **Hardware alvo:** Acer Nitro V · Intel i5-13420H (UHD Graphics) · NVIDIA RTX 3050 6GB Laptop ·
 dual boot com o Windows.
@@ -22,8 +28,7 @@ Use o `archinstall` (ou instale manualmente) com:
 | Rede | NetworkManager |
 | Usuário | o seu, com permissão de sudo |
 
-> **Não mexa nas partições do Windows.** No disco atual, o Arch fica na `nvme0n1p6` e a EFI dele
-> na `nvme0n1p5`.
+> Preserve as partições do Windows e confira o layout do seu disco no instalador.
 > Sem btrfs com o subvolume `@`, o script funciona, mas pula o Timeshift e os snapshots no GRUB.
 
 ## 2. Rodar o script

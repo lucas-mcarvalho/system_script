@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # pos-instalacao.sh
-# Roda num Arch JA INSTALADO (ex: via archinstall), logado como seu usuario
+# Roda no Arch Linux ou CachyOS JA INSTALADO, logado como seu usuario
 # (NAO root, o script usa sudo quando precisa), com internet.
 #
 # Pre-requisitos da instalacao:
@@ -30,7 +30,15 @@ die()  { printf '\e[1;31mERRO:\e[0m %s\n' "$*" >&2; exit 1; }
 confirm() { local r; read -rp "$1 [s/N] " r; [[ $r =~ ^[sSyY]$ ]]; }
 
 [[ $EUID -ne 0 ]] || die "rode como seu usuario normal, nao como root"
-ping -c1 -W3 archlinux.org >/dev/null 2>&1 || die "sem internet"
+[[ -r /etc/os-release ]] || die "nao foi possivel identificar a distribuicao"
+. /etc/os-release
+case ${ID:-} in
+  arch) CACHYOS=false ;;
+  cachyos) CACHYOS=true ;;
+  *) die "distribuicao nao suportada: ${ID:-desconhecida}" ;;
+esac
+command -v pacman >/dev/null || die "pacman nao encontrado"
+msg "Distribuicao: ${PRETTY_NAME:-$ID}"
 
 # Pede a senha uma vez e mantem o sudo vivo ate o fim do script
 sudo -v
@@ -88,8 +96,14 @@ EXTRA=(
   # Base para o script
   base-devel git curl rsync zsh
 )
+# No CachyOS, chwd e o instalador gerenciam os drivers, o kernel e os servicos.
+# Aplica o filtro depois de combinar as duas listas, inclusive packages/pacman.txt.
 mapfile -t WANTED < <(grep -Ev '^\s*(#|$)' "$DIR/packages/pacman.txt"; printf '%s\n' "${EXTRA[@]}")
-sudo pacman -Sy
+if $CACHYOS; then
+  mapfile -t WANTED < <(printf '%s\n' "${WANTED[@]}" |
+    grep -vxE 'linux|linux-headers|nvidia-open|nvidia-utils|lib32-nvidia-utils|linux-firmware|mkinitcpio|grub|grub-btrfs|timeshift|sddm|tlp|tlp-rdw|zram-generator')
+fi
+sudo pacman -Sy || die "falha sincronizando repositorios; confira os mirrors e a mensagem do pacman"
 # Filtra o que nao existe mais nos repositorios (senao o pacman aborta tudo)
 AVAIL=$(pacman -Slq | sort -u)
 mapfile -t PKGS < <(printf '%s\n' "${WANTED[@]}" | sort -u | comm -12 - <(echo "$AVAIL"))
@@ -105,10 +119,14 @@ mapfile -t PKGS < <(printf '%s\n' "${PKGS[@]}" | sort -u | comm -23 - <(echo "$P
 PULLED=$(sudo pacman -Sp --print-format '%n' --needed "${PKGS[@]}" 2>/dev/null | sort -u | comm -12 - <(echo "$PLASMA" | sort -u) || true)
 if [[ -n $PULLED ]]; then warn "Pacotes do Plasma puxados como dependencia: $(echo $PULLED)"; fi
 
-sudo pacman -Su --needed --noconfirm "${PKGS[@]}" || {
-  warn "Instalacao automatica falhou (provavel conflito). Resolva de forma interativa:"
+if $CACHYOS; then
   sudo pacman -Su --needed "${PKGS[@]}"
-}
+else
+  sudo pacman -Su --needed --noconfirm "${PKGS[@]}" || {
+    warn "Instalacao automatica falhou (provavel conflito). Resolva de forma interativa:"
+    sudo pacman -Su --needed "${PKGS[@]}"
+  }
+fi
 
 # --- yay + AUR -----------------------------------------------------------------
 if ! command -v yay >/dev/null; then
@@ -237,6 +255,8 @@ gs font-antialiasing 'grayscale'
 fc-cache -f
 xdg-user-dirs-update
 
+# Ajustes do Arch para este Acer. No CachyOS valem os ajustes do instalador.
+if ! $CACHYOS; then
 # --- NVIDIA --------------------------------------------------------------------
 msg "NVIDIA (modprobe + mkinitcpio)"
 sudo tee /etc/modprobe.d/nvidia.conf >/dev/null <<'EOF'
@@ -446,23 +466,26 @@ NMI_WATCHDOG=0
 # expoe charge_control_end_threshold para o BAT1.
 EOF
 
+else
+  msg "CachyOS: mantendo drivers, initramfs, boot, swap, snapshots, energia e tela de login"
+fi
+
 # --- Servicos ------------------------------------------------------------------
 msg "Servicos"
-# TLP substitui o power-profiles-daemon; rfkill fica com o tlp-rdw
-sudo systemctl disable --now power-profiles-daemon.service 2>/dev/null || true
-sudo systemctl mask power-profiles-daemon.service systemd-rfkill.service systemd-rfkill.socket
-sudo systemctl enable NetworkManager NetworkManager-dispatcher bluetooth cronie cups.socket \
-  nvidia-powerd systemd-timesyncd ufw tlp
-# TLP >= 1.9 traz o tlp-pd (API compativel com power-profiles-daemon), assim o
-# botao de perfil de energia do noctalia continua funcionando
-if systemctl cat tlp-pd.service &>/dev/null; then sudo systemctl enable tlp-pd.service; fi
+sudo systemctl enable NetworkManager NetworkManager-dispatcher bluetooth cronie cups.socket ufw
 if systemctl cat proton.VPN.service &>/dev/null; then sudo systemctl enable proton.VPN.service; fi
 
-# Troca o display manager atual (gdm, plasma-login-manager...) pelo SDDM
-sudo systemctl disable display-manager.service 2>/dev/null || true
-sudo systemctl enable sddm
+if ! $CACHYOS; then
+  # TLP substitui o power-profiles-daemon; rfkill fica com o tlp-rdw
+  sudo systemctl disable --now power-profiles-daemon.service 2>/dev/null || true
+  sudo systemctl mask power-profiles-daemon.service systemd-rfkill.service systemd-rfkill.socket
+  sudo systemctl enable nvidia-powerd systemd-timesyncd tlp
+  if systemctl cat tlp-pd.service &>/dev/null; then sudo systemctl enable tlp-pd.service; fi
 
-sudo tlp start || true
+  sudo systemctl disable display-manager.service 2>/dev/null || true
+  sudo systemctl enable sddm
+  sudo tlp start || true
+fi
 
 msg "Firewall (ufw)"
 sudo ufw default deny incoming
@@ -470,6 +493,8 @@ sudo ufw default allow outgoing
 sudo ufw --force enable
 
 msg "Pronto!"
-(( TIMESHIFT_OK )) || warn "Timeshift/grub-btrfs ficaram de fora (raiz nao e btrfs @)."
-echo "Backups das configs originais: /etc/*.antes"
-echo "Reinicie para aplicar NVIDIA, GRUB, SDDM, TLP e o grupo docker (docker sem sudo)."
+if ! $CACHYOS; then
+  (( TIMESHIFT_OK )) || warn "Timeshift/grub-btrfs ficaram de fora (raiz nao e btrfs @)."
+  echo "Backups das configs originais: /etc/*.antes"
+fi
+echo "Reinicie para aplicar as mudancas."
