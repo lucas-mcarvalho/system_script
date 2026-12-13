@@ -195,7 +195,8 @@ o driver da NVIDIA. O `pos-instalacao.sh` **não** os executa. Rode-os manualmen
 |---|---|---|
 | `arch-1-preparar.sh` | Arch | Fase 1: chaves próprias, GRUB reinstalado e tudo assinado |
 | `arch-2-registrar-chaves.sh` | Arch | Fase 2: registra as chaves no firmware (precisa do Setup Mode) |
-| `arch-diag.sh` | Arch | Salva o diagnóstico em `~/secureboot/diag.txt` (útil se algo der errado) |
+| `cachyos-1-preparar.sh` | CachyOS | Fase 1 adaptada ao layout do CachyOS (a fase 2 é a mesma do Arch) |
+| `arch-diag.sh` | Arch / CachyOS | Salva o diagnóstico em `~/secureboot/diag.txt` (útil se algo der errado) |
 | `ubuntu-nvidia.sh` | Ubuntu e derivados | Assina o módulo da NVIDIA com uma chave MOK |
 | `fedora-nvidia.sh` | Fedora | Assina o módulo da NVIDIA (akmods/RPM Fusion) com uma chave MOK |
 
@@ -210,7 +211,7 @@ option ROM da RTX).
 > - kernel `linux` (`/boot/vmlinuz-linux`)
 > - UKI em `/boot/efi/EFI/Linux/arch-linux.efi` (usada como entrada de emergência)
 >
-> Em outra máquina, ou no CachyOS/EndeavourOS, ajuste `ESP`, `CFG`, `UKI` e o nome do kernel no
+> No CachyOS use o `cachyos-1-preparar.sh` (veja abaixo). Em outra máquina ajuste `ESP`, `CFG`, `UKI` e o nome do kernel no
 > topo do `arch-1-preparar.sh`. **Não use em Debian, Fedora ou Ubuntu.**
 
 Passo a passo:
@@ -248,6 +249,33 @@ Quando o kernel atualiza, o hook do `sbctl` no pacman reassina os arquivos sozin
 | GRUB não abre com Secure Boot ligado | Escolha a entrada "Arch Linux (UKI)" no menu de boot da BIOS (F12) e rode `sudo sbctl verify` |
 | `sbctl verify` mostra arquivo não assinado | `sudo sbctl sign -s <arquivo>` |
 | Nada dá boot | Desligue o Secure Boot na BIOS. Para voltar a ESP ao estado anterior: `sudo tar -C /boot/efi -xf ~/secureboot/esp-backup.tar` |
+
+### CachyOS
+
+Mesmo processo do Arch, só muda a fase 1. O `cachyos-1-preparar.sh` assume o layout padrão do
+instalador do CachyOS com GRUB:
+
+- ESP em `/boot/efi` e GRUB em `/boot/grub` (fora da ESP)
+- entrada `cachyos` no firmware apontando para `\EFI\cachyos\grubx64.efi`
+- kernels `/boot/vmlinuz-linux-cachyos*` (todos os `vmlinuz-*` são assinados)
+
+```bash
+sudo pacman -S sbctl efibootmgr
+sudo ./scripts/secureboot/cachyos-1-preparar.sh        # com o Secure Boot DESLIGADO
+# reinicie e teste; BIOS em Setup Mode; depois:
+sudo ./scripts/secureboot/arch-2-registrar-chaves.sh
+```
+
+Diferenças em relação à versão do Arch:
+
+- Backup em `~/secureboot/` do usuário que chamou o `sudo` (ESP + `/boot/grub`).
+- Reinstala o GRUB com `--bootloader-id=cachyos` (sem `--removable`), na mesma entrada do firmware,
+  e coloca o CachyOS em primeiro na ordem de boot.
+- Não usa UKI nem cria entrada de emergência. Se nada subir com o Secure Boot ligado, desligue-o na
+  BIOS e rode `sudo ./scripts/secureboot/arch-diag.sh`.
+- Avisa se `GRUB_THEME` estiver ativo: temas carregam arquivos de fora e podem falhar com Secure Boot.
+- O hook `grub.hook` do CachyOS só roda `grub-mkconfig`, então atualizar o kernel não quebra nada.
+  Se você rodar `grub-install` na mão, rode o `cachyos-1-preparar.sh` de novo.
 
 ### Ubuntu (com NVIDIA)
 

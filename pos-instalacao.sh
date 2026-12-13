@@ -298,11 +298,17 @@ sudo sed -i 's|^GRUB_CMDLINE_LINUX=.*|GRUB_CMDLINE_LINUX="zswap.enabled=0"|' /et
 sudo sed -i 's/^#\?GRUB_DISABLE_OS_PROBER=.*/GRUB_DISABLE_OS_PROBER=false/' /etc/default/grub
 sudo sed -i 's/^#\?GRUB_TIMEOUT_STYLE=.*/GRUB_TIMEOUT_STYLE=menu/' /etc/default/grub
 sudo sed -i 's/^GRUB_TIMEOUT=.*/GRUB_TIMEOUT=60/' /etc/default/grub
-# Entrada padrao: o Windows (nome gerado pelo os-prober; se nao existir, o GRUB usa a primeira)
-WIN_ESP=$(findmnt -no SOURCE /boot/efi 2>/dev/null || findmnt -no SOURCE /efi 2>/dev/null \
-  || findmnt -no SOURCE /boot 2>/dev/null || true)
-if [[ -n $WIN_ESP ]]; then
-  sudo sed -i "s|^GRUB_DEFAULT=.*|GRUB_DEFAULT=\"Windows Boot Manager (on $WIN_ESP)\"|" /etc/default/grub
+# Entrada padrao: a primeira (o proprio sistema); o Windows fica no menu via os-prober
+sudo sed -i 's/^GRUB_DEFAULT=.*/GRUB_DEFAULT=0/' /etc/default/grub
+# Sem tema no GRUB (menu em texto; temas tambem atrapalham com Secure Boot)
+sudo sed -i 's|^GRUB_THEME=|#GRUB_THEME=|' /etc/default/grub
+# Sistema em primeiro na ordem de boot do firmware (antes do Windows Boot Manager)
+BOOTNUM=$(efibootmgr 2>/dev/null | grep -iP '^Boot[0-9A-F]{4}\*?\s+(cachyos|arch|grub)\b' \
+  | grep -oP '^Boot\K[0-9A-F]{4}' | head -1 || true)
+if [[ -n $BOOTNUM ]]; then
+  ORDER=$(efibootmgr | awk '/^BootOrder/{print $2}')
+  REST=$(echo "$ORDER" | tr ',' '\n' | grep -vx "$BOOTNUM" | paste -sd, -)
+  sudo efibootmgr -o "$BOOTNUM${REST:+,$REST}" >/dev/null
 fi
 
 # --- Timeshift + snapshots no GRUB ---------------------------------------------
